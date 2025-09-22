@@ -3,24 +3,82 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Photo Viewer</title>
+  <title>QR & NFC Generator</title>
   <style>
     body {
-      margin: 0;
-      background: #000;
+      font-family: Arial, sans-serif;
+      background: #0d0d0d;
+      color: #fff;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      height: 100vh;
+      padding: 20px;
     }
-    img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
+    h1 { color: #00ffcc; }
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background: #00ffcc;
+      color: #000;
+      cursor: pointer;
+    }
+    #qrcode {
+      margin-top: 20px;
+      background: #fff;
+      padding: 10px;
+      border-radius: 12px;
     }
   </style>
 </head>
 <body>
-  <img src="https://raw.githubusercontent.com/renz2451/website/refs/heads/main/1758497259406.jpg" alt="Photo">
+  <h1>QR & NFC Generator</h1>
+
+  <input type="text" id="inputData" placeholder="Enter link or image URL">
+  <button onclick="generateQR()">Generate QR Code</button>
+  <button onclick="writeNFC()">Write to NFC</button>
+
+  <div id="qrcode"></div>
+
+  <!-- QR Code Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <script>
+    function generateQR() {
+      let data = document.getElementById("inputData").value;
+      if (!data) {
+        alert("Enter a link or image URL first!");
+        return;
+      }
+      document.getElementById("qrcode").innerHTML = "";
+      new QRCode(document.getElementById("qrcode"), {
+        text: data,
+        width: 200,
+        height: 200,
+      });
+    }
+
+    async function writeNFC() {
+      let data = document.getElementById("inputData").value;
+      if (!data) {
+        alert("Enter a link or image URL first!");
+        return;
+      }
+      if ("NDEFWriter" in window) {
+        try {
+          const writer = new NDEFWriter();
+          await writer.write(data);
+          alert("✅ NFC tag written successfully!");
+        } catch (err) {
+          alert("⚠️ NFC write failed: " + err);
+        }
+      } else {
+        alert("❌ Web NFC not supported on this device/browser.");
+      }
+    }
+  </script>
 </body>
 </html>
