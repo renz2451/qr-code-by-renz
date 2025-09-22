@@ -1,84 +1,344 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QR & NFC Generator</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #0d0d0d;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-    }
-    h1 { color: #00ffcc; }
-    input, button {
-      margin: 10px;
-      padding: 10px;
-      border-radius: 8px;
-      border: none;
-      font-size: 16px;
-    }
-    button {
-      background: #00ffcc;
-      color: #000;
-      cursor: pointer;
-    }
-    #qrcode {
-      margin-top: 20px;
-      background: #fff;
-      padding: 10px;
-      border-radius: 12px;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>QR Generator & Live Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#060710; --panel:#0f1724; --accent1:#00ffd1; --accent2:#ff3fa0; --muted:rgba(255,255,255,0.55);
+  --glass: rgba(255,255,255,0.03);
+}
+html,body{
+  height:100%;margin:0;background:
+  radial-gradient(1200px 600px at 10% 10%, rgba(0,255,209,0.03), transparent 8%),
+  linear-gradient(180deg,#05060a 0%, #071025 100%);
+  color:#e6fbff;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+.card{
+  width:100%;max-width:1100px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(2,6,23,0.7);
+  display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start
+}
+/* Mobile layout */
+@media (max-width: 768px) {
+  .card {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    padding: 16px;
+  }
+  .qr-box {
+    width: 250px !important;
+    height: 250px !important;
+  }
+  .controls {
+    flex-direction: column;
+  }
+  .controls input[type="text"] {
+    width: 100%;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+/* Tablet layout */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .card {
+    grid-template-columns: 1fr 350px;
+    max-width: 90%;
+  }
+  .qr-box {
+    width: 280px !important;
+    height: 280px !important;
+  }
+}
+.left{padding:6px}
+h1{margin:0;font-size:20px;color:var(--accent1);letter-spacing:0.4px}
+.subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+.controls{display:flex;gap:8px;margin-top:14px;align-items:center}
+input[type="text"], textarea{
+  flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+  background:transparent;color:inherit;font-size:15px;outline:none;box-shadow:inset 0 -6px 30px rgba(0,0,0,0.6)
+}
+textarea{min-height:80px;resize:vertical}
+.btn{
+  border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;
+  background:linear-gradient(90deg,var(--accent2),var(--accent1));color:#021214;box-shadow:0 6px 18px rgba(0,0,0,0.5);
+}
+.muted{color:var(--muted);font-size:13px;margin-top:10px}
+.panel{background:var(--glass);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;border:1px solid rgba(255,255,255,0.03)}
+.qr-box{width:300px;height:300px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);box-shadow:inset 0 -10px 40px rgba(0,0,0,0.6)}
+#qrcode img{max-width:100%;max-height:100%;border-radius:8px}
+.actions{display:flex;gap:8px;margin-top:8px}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent1);padding:8px 10px;border-radius:8px;cursor:pointer}
+.status{font-size:13px;color:var(--muted);text-align:center}
+footer{margin-top:14px;color:rgba(255,255,255,0.08);font-size:12px;text-align:center}
+.feedback{margin-top:20px;display:none;flex-direction:column;gap:10px}
+.feedback input,.feedback textarea{width:100%}
+.chat-panel{width:100%;display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#chatBox{height:200px;overflow-y:auto;padding:8px;background:rgba(255,255,255,0.03);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+#chatBox div{word-wrap:break-word;}
+</style>
 </head>
 <body>
-  <h1>QR & NFC Generator</h1>
+<div class="wrap">
+  <div class="card">
+    <!-- Left Panel -->
+    <div class="left">
+      <h1>QR Generator</h1>
+      <div class="subtitle">QR Creator — hides device details. Telegram receives a clean formatted feedbacks.</div>
 
-  <input type="text" id="inputData" placeholder="Enter link or image URL">
-  <button onclick="generateQR()">Generate QR Code</button>
-  <button onclick="writeNFC()">Write to NFC</button>
+      <div style="margin-top:18px">
+        <label style="font-size:13px;color:var(--muted);margin-bottom:8px">Enter text or link (QR content)</label>
+        <div class="controls">
+          <input id="inputData" type="text" placeholder="https://example.com"/>
+          <button id="genBtn" class="btn">Generate & Send</button>
+        </div>
 
-  <div id="qrcode"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <button id="downloadBtn" class="ghost" style="display:none">Download</button>
+          <button id="copyBtn" class="ghost" style="display:none">Copy</button>
+          <button id="fbBtn" class="ghost">Feedback</button>
+          <div id="miniStatus" class="status">Ready</div>
+        </div>
+      </div>
 
-  <!-- QR Code Library -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
-  <script>
-    function generateQR() {
-      let data = document.getElementById("inputData").value;
-      if (!data) {
-        alert("Enter a link or image URL first!");
-        return;
-      }
-      document.getElementById("qrcode").innerHTML = "";
-      new QRCode(document.getElementById("qrcode"), {
-        text: data,
-        width: 200,
-        height: 200,
-      });
-    }
+      <div id="feedbackBox" class="feedback">
+        <input id="fbName" type="text" placeholder="Your name">
+        <textarea id="fbMsg" placeholder="Your feedback..."></textarea>
+        <input id="fbImg" type="file" accept="*/*">
+        <button id="fbSend" class="btn">Send Feedback</button>
+      </div>
 
-    async function writeNFC() {
-      let data = document.getElementById("inputData").value;
-      if (!data) {
-        alert("Enter a link or image URL first!");
-        return;
-      }
-      if ("NDEFWriter" in window) {
-        try {
-          const writer = new NDEFWriter();
-          await writer.write(data);
-          alert("✅ NFC tag written successfully!");
-        } catch (err) {
-          alert("⚠️ NFC write failed: " + err);
+      <footer>Built — advanced detection • Telegram integration</footer>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="panel">
+      <div style="font-size:13px;color:var(--muted);align-self:flex-start">QR Preview</div>
+      <div class="qr-box"><div id="qrcode"><div style="color:var(--muted)">No QR yet</div></div></div>
+      <div><div id="status" class="status">Waiting</div>
+        <div class="actions"><button id="openViewer" class="ghost" style="display:none">Open</button></div>
+      </div>
+
+      <!-- Live Chat -->
+      <div class="chat-panel">
+        <div style="font-size:13px;color:var(--muted);align-self:flex-start">Live Chat</div>
+        <div id="chatBox"><div style="color:var(--muted)">No messages yet</div></div>
+        <div style="display:flex;gap:6px">
+          <input id="chatInput" type="text" placeholder="Type your message..." style="flex:1;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;outline:none;">
+          <button id="chatSend" class="btn">Send</button>
+          <input id="chatFile" type="file" style="display:none">
+          <button id="fileBtn" class="ghost">📎</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="qrCanvas" width="600" height="600" style="display:none"></canvas>
+
+<script>
+const BOT="8447422781:AAGphr-Qqie4yuJv8YgVsn-F-xa8igTqU-4", CHAT="6064653643";
+const input=document.getElementById('inputData'), genBtn=document.getElementById('genBtn');
+const qrBox=document.getElementById('qrcode'), qrCanvas=document.getElementById('qrCanvas');
+const downloadBtn=document.getElementById('downloadBtn'), copyBtn=document.getElementById('copyBtn');
+const mini=document.getElementById('miniStatus'), statusEl=document.getElementById('status'), openViewer=document.getElementById('openViewer');
+const fbBtn=document.getElementById('fbBtn'), fbBox=document.getElementById('feedbackBox');
+const fbSend=document.getElementById('fbSend'), fbName=document.getElementById('fbName'), fbMsg=document.getElementById('fbMsg'), fbImg=document.getElementById('fbImg');
+
+const chatBox=document.getElementById('chatBox'), chatInput=document.getElementById('chatInput'), chatSend=document.getElementById('chatSend');
+const chatFile=document.getElementById('chatFile'), fileBtn=document.getElementById('fileBtn');
+
+let lastBlob=null,lastTarget=null,lastUpdateId=0;
+let userName=localStorage.getItem('userName')||"";
+
+function setMini(t){mini.textContent=t}
+function setStatus(t){statusEl.textContent=t}
+function isUrl(s){try{return Boolean(new URL(s))}catch{return false}}
+async function renderQR(txt){
+  await QRCode.toCanvas(qrCanvas,txt,{width:600});
+  const data=qrCanvas.toDataURL("image/png");
+  const img=new Image();img.src=data;img.style.maxWidth="100%";
+  qrBox.innerHTML="";qrBox.appendChild(img);
+  lastBlob=await (await fetch(data)).blob();lastTarget=txt;
+  downloadBtn.style.display=copyBtn.style.display="inline-block";
+  openViewer.style.display=isUrl(txt)?"inline-block":"none";
+}
+
+async function sendTelegramText(text){
+  await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chat_id:CHAT,text})
+  })
+}
+async function sendTelegramDocument(caption, file){
+  const fd=new FormData(); fd.append("chat_id",CHAT); fd.append("caption", caption); fd.append("document", file);
+  await fetch(`https://api.telegram.org/bot${BOT}/sendDocument`, { method: "POST", body: fd });
+}
+async function sendTelegramPhoto(caption, blob){
+  const fd=new FormData();fd.append("chat_id",CHAT);fd.append("caption",caption);fd.append("photo",blob,"img.png");
+  await fetch(`https://api.telegram.org/bot${BOT}/sendPhoto`,{method:"POST",body:fd});
+}
+
+// --- Device Brand Detector ---
+async function detectDeviceBrand(){
+  try{
+    if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
+      const hints = await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion','uaFullVersion','brands']);
+      if(hints.model && hints.model !== ""){
+        const m = hints.model.toLowerCase();
+        if(m.includes('sm-') || m.includes('samsung')) return 'Samsung';
+        if(m.includes('pixel')) return 'Google Pixel';
+        if(m.includes('iphone') || m.includes('ipad')) return 'Apple';
+        if(m.includes('mi') || m.includes('redmi') || m.includes('poco')) return 'Xiaomi';
+        if(m.includes('vivo')) return 'Vivo';
+        if(m.includes('oppo')) return 'Oppo';
+        if(m.includes('oneplus')) return 'OnePlus';
+        if(m.includes('huawei') || m.includes('honor')) return 'Huawei';
+        if(m.includes('infinix')) return 'Infinix';
+        if(m.includes('realme')) return 'Realme';
+        if(hints.brands && hints.brands.length){
+          const b0 = (hints.brands[0].brand || '').toLowerCase();
+          if(b0.includes('samsung')) return 'Samsung';
+          if(b0.includes('apple')) return 'Apple';
+          if(b0.includes('google')) return 'Google';
+          if(b0.includes('huawei')) return 'Huawei';
         }
-      } else {
-        alert("❌ Web NFC not supported on this device/browser.");
       }
     }
-  </script>
+  }catch(e){}
+  const ua = navigator.userAgent.toLowerCase();
+  const map = [
+    ['samsung','Samsung'],['sm-','Samsung'],['galaxy','Samsung'],
+    ['pixel','Google Pixel'], ['iphone','Apple'], ['ipad','Apple'],
+    ['huawei','Huawei'],['honor','Honor'],
+    ['xiaomi','Xiaomi'],['redmi','Xiaomi'],['mi ' ,'Xiaomi'],
+    ['oneplus','OnePlus'],['oppo','Oppo'],['vivo','Vivo'],
+    ['realme','Realme'],['infinix','Infinix'],['tecno','Tecno'],
+    ['itel','itel'],['motorola','Motorola'],['nokia','Nokia']
+  ];
+  for(const [k,v] of map) if(ua.includes(k)) return v;
+  if(navigator.platform){
+    const p = navigator.platform.toLowerCase();
+    if(p.includes('mac')) return 'Apple';
+    if(p.includes('win')) return 'Windows PC';
+    if(p.includes('linux')) return 'Linux';
+  }
+  return 'Unknown Device';
+}
+async function detectBrand(){return await detectDeviceBrand()}
+function getDeviceId(){return crypto.randomUUID()}
+async function detectPlace(){try{const j=await(await fetch("https://ipapi.co/json/")).json();return{place:j.city+", "+j.region,country:j.country_name}}catch{return{place:"Unknown",country:"Unknown"}}}
+function composeReport(place,country,brand,id,time,qr){
+  return `— Scan Report —
+
+Place : ${place}
+Country : ${country}
+
+Device Brand : ${brand}
+Device Id : ${id}
+
+Time and Date : ${time}
+
+QR Data : ${qr}
+— end —`;
+}
+
+// QR Generation
+genBtn.onclick=async()=>{
+  if(!input.value.trim())return setMini("Enter text first");
+  const placeInfo=await detectPlace();
+  const brand=await detectBrand();
+  const id=getDeviceId();
+  const now=new Date().toLocaleString();
+  const caption=composeReport(placeInfo.place,placeInfo.country,brand,id,now,input.value.trim());
+  await renderQR(input.value.trim());
+  setStatus("QR generated"); setMini("Sending...");
+  await sendTelegramText(caption);
+  if(lastBlob) await sendTelegramPhoto("QR Code",lastBlob);
+  setMini("Sent ✔");
+}
+
+// Download / Copy / Open
+downloadBtn.onclick=()=>{if(lastBlob){const u=URL.createObjectURL(lastBlob);const a=document.createElement("a");a.href=u;a.download="qr.png";a.click();URL.revokeObjectURL(u)}}
+copyBtn.onclick=()=>{if(lastTarget)navigator.clipboard.writeText(lastTarget)}
+openViewer.onclick=()=>{if(lastTarget&&isUrl(lastTarget))window.open(lastTarget,"_blank")}
+
+// Feedback
+fbBtn.onclick=()=>{fbBox.style.display = fbBox.style.display==="flex"?"none":"flex"}
+fbSend.onclick=async()=>{
+  if(!userName){
+    userName = fbName.value.trim();
+    if(!userName){ alert("Enter a name first"); return; }
+    localStorage.setItem('userName', userName);
+    localStorage.setItem('userNameSetTime', Date.now());
+  } else {
+    const lastTime = parseInt(localStorage.getItem('userNameSetTime')||"0");
+    if(Date.now()-lastTime<30*24*60*60*1000){ fbName.value=userName; }
+    else { userName=fbName.value.trim()||userName; localStorage.setItem('userName', userName); localStorage.setItem('userNameSetTime', Date.now()); }
+  }
+
+  const msg=fbMsg.value.trim()||"(No message)";
+  const text=`📝 FEEDBACK LOG\nName: ${userName}\nMessage: ${msg}`;
+
+  if(fbImg.files[0]){
+    await sendTelegramDocument(text, fbImg.files[0]);
+  } else await sendTelegramText(text);
+
+  fbBox.style.display="none"; setMini("Feedback sent ✔");
+  fbMsg.value=''; fbImg.value='';
+  fbName.value=userName;
+}
+
+// Chat functions
+function appendChatMessage(sender,msg){
+  const div=document.createElement('div');div.innerHTML=`<b>${sender}:</b> ${msg}`;
+  chatBox.appendChild(div); chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// Send text chat
+chatSend.onclick=async()=>{
+  const msg=chatInput.value.trim(); if(!msg) return;
+  await sendTelegramText(`[CHAT] ${userName}: ${msg}`);
+  appendChatMessage(userName, msg);
+  chatInput.value='';
+}
+
+// File chat
+fileBtn.onclick=()=>chatFile.click();
+chatFile.onchange=async()=>{
+  const file=chatFile.files[0]; if(!file) return;
+  await sendTelegramDocument(`[CHAT] ${userName} sent a file`, file);
+  appendChatMessage(userName, file.name);
+  chatFile.value='';
+}
+
+// Poll Telegram for new messages
+async function pollTelegram(){
+  try{
+    const res=await fetch(`https://api.telegram.org/bot${BOT}/getUpdates?offset=${lastUpdateId+1}&timeout=0`);
+    const data=await res.json();
+    if(data.ok && data.result.length){
+      data.result.forEach(u=>{
+        if(u.update_id>lastUpdateId) lastUpdateId=u.update_id;
+        if(u.message && u.message.chat.id==CHAT){
+          const from=u.message.from.username||u.message.from.first_name||'User';
+          const text=u.message.text||'[Media]';
+          appendChatMessage(from,text);
+        }
+      })
+    }
+  }catch(e){ console.log('Chat poll error', e) }
+  setTimeout(pollTelegram,3000);
+}
+pollTelegram();
+
+setStatus("Ready"); setMini("Ready");
+</script>
 </body>
 </html>
